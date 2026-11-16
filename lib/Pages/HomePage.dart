@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_application_1/Common/AppColors.dart';
+import 'package:flutter_application_1/Common/AppWidgets.dart';
 import 'package:flutter_application_1/Common/AuthService.dart';
 import 'package:flutter_application_1/Common/Formatos.dart';
 import 'package:flutter_application_1/Common/Gasto.dart';
@@ -73,13 +74,19 @@ class _HomePageState extends State<HomePage> {
         index: _tab,
         onTap: (i) {
           if (i == 2) {
-            context.go(ROUTE_SETTINGS);
+            _abrirPerfil();
             return;
           }
           setState(() => _tab = i);
         },
       ),
     );
+  }
+
+  Future<void> _abrirPerfil() async {
+    await context.push(ROUTE_PERFIL);
+    // Al volver, el saludo muestra el nombre por si se cambió en el perfil.
+    if (mounted) setState(() {});
   }
 
   Widget _tablero(List<Gasto> gastos, double? presupuesto) {
@@ -167,56 +174,12 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        _IconCircleButton(
+        AppIconButton(
           icon: Icons.lock_outline_rounded,
           tooltip: 'Bloquear app',
           onPressed: () => context.go(ROUTE_LOGIN),
         ),
       ],
-    );
-  }
-}
-
-class _IconCircleButton extends StatelessWidget {
-  const _IconCircleButton({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: kButtonBackground,
-      shape: const CircleBorder(side: BorderSide(color: kButtonBorder)),
-      child: IconButton(
-        onPressed: onPressed,
-        tooltip: tooltip,
-        icon: Icon(icon, color: kTextPrimary, size: 22),
-      ),
-    );
-  }
-}
-
-class _Card extends StatelessWidget {
-  const _Card({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: kButtonBackground.withValues(alpha: 0.85),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: kButtonBorder),
-      ),
-      child: child,
     );
   }
 }
@@ -351,7 +314,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final presupuesto = this.presupuesto;
 
-    return _Card(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -457,7 +420,7 @@ class _CategoriesCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (totales.isEmpty) {
-      return const _Card(
+      return const AppCard(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -472,7 +435,7 @@ class _CategoriesCard extends StatelessWidget {
     final principal = totales.first;
     final porcentajePrincipal = (principal.total / total * 100).round();
 
-    return _Card(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -644,7 +607,7 @@ class _MovimientosCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return _Card(
+    return AppCard(
       child: Column(
         children: [
           _SectionTitle(titulo, action: 'Ver todos', onAction: onVerTodos),
@@ -769,9 +732,9 @@ class _BottomBar extends StatelessWidget {
             label: 'Movimientos',
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Ajustes',
+            icon: Icon(Icons.person_outline_rounded),
+            selectedIcon: Icon(Icons.person_rounded),
+            label: 'Perfil',
           ),
         ],
       ),

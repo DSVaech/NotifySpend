@@ -37,11 +37,33 @@ class _LoginFormPageState extends State<LoginFormPage> {
       // No navegamos: el router escucha la sesión y redirige solo.
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(mensajeDeError(e))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(mensajeDeError(e))));
     } finally {
       if (mounted) setState(() => _cargando = false);
+    }
+  }
+
+  /// Envía el enlace para restablecer la contraseña al correo escrito arriba.
+  Future<void> _olvideContrasena() async {
+    final messenger = ScaffoldMessenger.of(context);
+    void avisar(String mensaje) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(mensaje)));
+
+    final correo = _emailCtrl.text.trim();
+    if (!correo.contains('@')) {
+      avisar('Escribe tu correo arriba y vuelve a tocar el enlace.');
+      return;
+    }
+    try {
+      await AuthService.enviarRestablecimiento(correo);
+      avisar(
+        'Si $correo está registrado, te llegará un enlace para elegir '
+        'una nueva contraseña. Revisa también la carpeta de spam.',
+      );
+    } on FirebaseAuthException catch (e) {
+      avisar(mensajeDeError(e));
     }
   }
 
@@ -87,7 +109,15 @@ class _LoginFormPageState extends State<LoginFormPage> {
                   controller: _passCtrl,
                   onSubmitted: _cargando ? null : _ingresar,
                 ),
-                const SizedBox(height: 28),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: _cargando ? null : _olvideContrasena,
+                    style: TextButton.styleFrom(foregroundColor: kPrimary),
+                    child: const Text('¿Olvidaste tu contraseña?'),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 PrimaryButton(
                   label: _cargando ? 'Ingresando…' : 'Ingresar',
                   onPressed: _cargando ? null : _ingresar,

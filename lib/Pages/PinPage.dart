@@ -5,13 +5,18 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_application_1/Common/AppColors.dart';
 import 'package:flutter_application_1/Common/AppWidgets.dart';
+import 'package:flutter_application_1/Common/AuthService.dart';
 import 'package:flutter_application_1/Common/PinStorage.dart';
 import 'package:flutter_application_1/Common/Routers.dart';
 
 enum _PinMode { loading, create, confirm, verify }
 
 class PinPage extends StatefulWidget {
-  const PinPage({super.key});
+  const PinPage({super.key, this.cambiar = false});
+
+  /// Cambio de PIN desde Ajustes: pide el actual, luego el nuevo dos veces y
+  /// vuelve atrás con `true`.
+  final bool cambiar;
 
   @override
   State<PinPage> createState() => _PinPageState();
@@ -53,12 +58,12 @@ class _PinPageState extends State<PinPage> {
   String get _title {
     switch (_mode) {
       case _PinMode.create:
-        return 'Crea tu PIN';
+        return widget.cambiar ? 'Crea tu nuevo PIN' : 'Crea tu PIN';
       case _PinMode.confirm:
         return 'Confirma tu PIN';
       case _PinMode.verify:
       case _PinMode.loading:
-        return 'Ingresa tu PIN';
+        return widget.cambiar ? 'Ingresa tu PIN actual' : 'Ingresa tu PIN';
     }
   }
 
@@ -71,7 +76,9 @@ class _PinPageState extends State<PinPage> {
         return 'Vuelve a ingresar los ${PinStorage.pinLength} dígitos';
       case _PinMode.verify:
       case _PinMode.loading:
-        return 'Desbloquea NotifySpend';
+        return widget.cambiar
+            ? 'Antes de cambiarlo, confirma el actual'
+            : 'Desbloquea NotifySpend';
     }
   }
 
@@ -104,7 +111,11 @@ class _PinPageState extends State<PinPage> {
         if (_pin == _firstPin) {
           await PinStorage.savePin(_pin);
           if (!mounted) return;
-          context.go(ROUTE_HOME);
+          if (widget.cambiar) {
+            context.pop(true);
+          } else {
+            context.go(ROUTE_HOME);
+          }
           return;
         }
         setState(() {
@@ -117,6 +128,14 @@ class _PinPageState extends State<PinPage> {
       case _PinMode.verify:
         final ok = await PinStorage.verifyPin(_pin);
         if (!mounted) return;
+        if (ok && widget.cambiar) {
+          _failedAttempts = 0;
+          setState(() {
+            _pin = '';
+            _mode = _PinMode.create;
+          });
+          break;
+        }
         if (ok) {
           context.go(ROUTE_HOME);
           return;
@@ -133,6 +152,33 @@ class _PinPageState extends State<PinPage> {
         break;
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  /// El PIN no se puede recuperar: vive solo en el dispositivo. Se cierra la
+  /// sesión y, al entrar de nuevo con correo y contraseña, se crea otro.
+  Future<void> _olvidePin() async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('¿Olvidaste tu PIN?'),
+        content: const Text(
+          'Cerraremos tu sesión. Entra de nuevo con tu correo y contraseña y '
+          'crea un PIN nuevo. Tus gastos no se pierden.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+    // El router escucha la sesión y lleva solo a iniciar sesión.
+    if (confirmado == true) await AuthService.salir();
   }
 
   void _startLockout() {
@@ -162,8 +208,9 @@ class _PinPageState extends State<PinPage> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: IconButton(
-                    onPressed: () =>
-                        context.canPop() ? context.pop() : context.go(ROUTE_LOGIN),
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go(ROUTE_LOGIN),
                     icon: const Icon(Icons.arrow_back_rounded),
                     color: kTextPrimary,
                     tooltip: 'Volver',
@@ -205,7 +252,16 @@ class _PinPageState extends State<PinPage> {
                   onDigit: _onDigit,
                   onDelete: _onDelete,
                 ),
-                const SizedBox(height: 32),
+                // Solo al desbloquear: al cambiar el PIN ya hay sesión abierta.
+                if (_mode == _PinMode.verify && !widget.cambiar)
+                  TextButton(
+                    onPressed: _olvidePin,
+                    style: TextButton.styleFrom(foregroundColor: kPrimary),
+                    child: const Text('¿Olvidaste tu PIN?'),
+                  )
+                else
+                  const SizedBox(height: 48),
+                const SizedBox(height: 16),
               ],
             ),
           ),

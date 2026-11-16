@@ -2,23 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_application_1/Common/AppColors.dart';
 import 'package:flutter_application_1/Common/AppWidgets.dart';
+import 'package:flutter_application_1/Common/AuthService.dart';
 import 'package:flutter_application_1/Common/Routers.dart';
 
+/// Pantalla de bloqueo: la app se abre aquí y se desbloquea con el PIN.
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
-  void _unlock(BuildContext context) {
-    // TODO: autenticación biométrica real (local_auth). Mientras tanto,
-    // el sensor lleva al PIN para no dejar la app sin protección.
-    context.push(ROUTE_PIN);
-  }
-
-  void _usePin(BuildContext context) {
-    context.push(ROUTE_PIN);
-  }
-
   @override
   Widget build(BuildContext context) {
+    final nombre = AuthService.nombre;
     return Scaffold(
       backgroundColor: kBackground,
       body: Container(
@@ -42,7 +35,7 @@ class LoginPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 const Text(
-                  'Tus gastos, claros y al día.\nProtegidos con tu PIN.',
+                  'Tus gastos, claros y al día.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: kTextSecondary,
@@ -51,31 +44,36 @@ class LoginPage extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                _FingerprintSensor(onTap: () => _unlock(context)),
-                const SizedBox(height: 16),
-                const Text(
-                  'Toca el sensor para desbloquear',
-                  style: TextStyle(
+                const CircleIcon(Icons.lock_outline_rounded, size: 96),
+                const SizedBox(height: 20),
+                Text(
+                  nombre == null ? 'Hola de nuevo' : 'Hola de nuevo, $nombre',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
                     color: kTextPrimary,
-                    fontSize: 17,
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Huella o reconocimiento facial',
+                  'Ingresa tu PIN para ver tus gastos',
                   style: TextStyle(color: kTextSecondary, fontSize: 14),
                 ),
                 const Spacer(),
-                SecondaryButton(
-                  label: 'Usar PIN',
-                  onPressed: () => _usePin(context),
+                PrimaryButton(
+                  label: 'Desbloquear con PIN',
+                  onPressed: () => context.push(ROUTE_PIN),
                 ),
                 const SizedBox(height: 18),
                 const Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.verified_user_outlined, color: kPrimary, size: 14),
+                    Icon(
+                      Icons.verified_user_outlined,
+                      color: kPrimary,
+                      size: 14,
+                    ),
                     SizedBox(width: 8),
                     Text(
                       'Protegido con PIN · sincronizado con tu cuenta',
@@ -84,55 +82,6 @@ class LoginPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FingerprintSensor extends StatelessWidget {
-  const _FingerprintSensor({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: 'Desbloquear con biometría',
-      child: GestureDetector(
-        onTap: onTap,
-        child: Container(
-          width: 180,
-          height: 180,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: kPrimary.withValues(alpha: 0.15),
-              width: 3,
-            ),
-          ),
-          alignment: Alignment.center,
-          child: Container(
-            width: 132,
-            height: 132,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: kPrimarySurface,
-              border: Border.all(
-                color: kPrimary.withValues(alpha: 0.45),
-                width: 1,
-              ),
-            ),
-            child: Icon(
-              Icons.fingerprint,
-              color: kPrimary,
-              size: 64,
-              shadows: [
-                Shadow(color: kPrimary.withValues(alpha: 0.25), blurRadius: 16),
               ],
             ),
           ),

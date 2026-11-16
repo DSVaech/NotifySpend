@@ -18,6 +18,7 @@ import 'package:flutter_application_1/Pages/SettingPage.dart';
 const String ROUTE_HOME = '/';
 const String ROUTE_LOGIN = '/login';
 const String ROUTE_PIN = '/pin';
+const String ROUTE_CAMBIAR_PIN = '/cambiar-pin';
 const String ROUTE_ONBOARDING = '/bienvenida';
 const String ROUTE_PERFIL = '/perfil';
 const String ROUTE_SETTINGS = '/settings';
@@ -72,6 +73,12 @@ final GoRouter router = GoRouter(
       path: ROUTE_PIN,
       builder: (context, state) {
         return PinPage();
+      },
+    ), // GoRoute
+    GoRoute(
+      path: ROUTE_CAMBIAR_PIN,
+      builder: (context, state) {
+        return PinPage(cambiar: true);
       },
     ), // GoRoute
     GoRoute(

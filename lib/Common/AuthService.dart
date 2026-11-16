@@ -30,6 +30,20 @@ class AuthService {
     await user.reload();
   }
 
+  /// Firebase envía a [email] un enlace para elegir otra contraseña. Por
+  /// seguridad no avisa si el correo no está registrado.
+  static Future<void> enviarRestablecimiento(String email) async {
+    await _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  /// Lo mismo, al correo de la cuenta con sesión (desde Ajustes). Así no hay
+  /// que pedir la contraseña actual dentro de la app.
+  static Future<void> enviarCambioDeContrasena() async {
+    final correo = AuthService.correo;
+    if (correo == null) return;
+    await enviarRestablecimiento(correo);
+  }
+
   /// Crea la cuenta y, de una vez, inicia la sesión.
   static Future<void> registrar(String email, String password) async {
     await _auth.createUserWithEmailAndPassword(
@@ -57,11 +71,11 @@ class AuthService {
 
 /// Traduce los códigos de Firebase a mensajes para el usuario.
 String mensajeDeError(FirebaseAuthException e) => switch (e.code) {
-      'email-already-in-use' => 'Ese correo ya está registrado.',
-      'invalid-email' => 'El formato del correo no es válido.',
-      'weak-password' => 'La contraseña debe tener mínimo 6 caracteres.',
-      'invalid-credential' => 'Correo o contraseña incorrectos.',
-      'too-many-requests' => 'Demasiados intentos. Intenta más tarde.',
-      'network-request-failed' => 'Sin conexión a internet.',
-      _ => 'Error inesperado (${e.code}).',
-    };
+  'email-already-in-use' => 'Ese correo ya está registrado.',
+  'invalid-email' => 'El formato del correo no es válido.',
+  'weak-password' => 'La contraseña debe tener mínimo 6 caracteres.',
+  'invalid-credential' => 'Correo o contraseña incorrectos.',
+  'too-many-requests' => 'Demasiados intentos. Intenta más tarde.',
+  'network-request-failed' => 'Sin conexión a internet.',
+  _ => 'Error inesperado (${e.code}).',
+};
